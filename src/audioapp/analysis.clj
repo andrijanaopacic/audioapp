@@ -13,3 +13,30 @@
          (map (fn [[low high]] (bytes->number low high)))
          (take-nth channels)
          (mapv #(/ % 32768.0))))
+
+  (defn ms->samples
+    "Converts milliseconds to a number of samples."
+    [ms sample-rate]
+    (int (/ (* ms sample-rate) 1000)))
+
+  (defn split-into-windows
+    "Splits samples into windows of window-size samples."
+    [samples window-size]
+    (partition-all window-size samples))
+
+  (defn rms
+    "Returns the average strength (root mean square) of a window."
+    [window]
+    (Math/sqrt (/ (reduce + (map #(* % %) window))
+                  (count window))))
+
+  (defn amplitude->db
+    "Converts an amplitude between 0 and 1 to decibels."
+    [amplitude]
+    (* 20 (Math/log10 (max amplitude 0.000001))))
+
+  (defn window-loudness
+    "Returns the loudness in decibels of each window."
+    [samples window-size]
+    (map (comp amplitude->db rms)
+         (split-into-windows samples window-size)))
